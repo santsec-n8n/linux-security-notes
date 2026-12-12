@@ -267,3 +267,269 @@ Este projeto continuará sendo atualizado conforme avanço pelos próximos níve
 ---
 
 **Projeto de aprendizado pessoal — Linux, infraestrutura e fundamentos de segurança da informação.**
+
+
+
+Bandit Level 5 → Level 6
+
+Objetivo do nível
+
+A senha para o próximo nível está armazenada em algum arquivo dentro do diretório inhere.
+
+O arquivo possui as seguintes características:
+
+- Legível por humanos.
+- Tamanho de exatamente 1033 bytes.
+- Não executável.
+
+Comandos que podem ser utilizados
+
+ls, cd, cat, file, du e find.
+
+Resolução
+
+Neste desafio, precisamos localizar um arquivo específico dentro de vários diretórios e arquivos existentes.
+
+Como o enunciado informa as características do arquivo, podemos utilizar o comando find com diferentes filtros para encontrar aquele que atende aos requisitos.
+
+Primeiro, acessamos o diretório inhere e iniciamos a pesquisa:
+
+```bash
+cd inhere
+```
+
+Em seguida, executamos:
+
+```bash
+find -type f -readable -size 1033c
+```
+
+O resultado foi:
+
+```bash
+./maybehere07/.file2
+```
+
+O comando find permite pesquisar arquivos e diretórios utilizando diferentes critérios.
+
+Neste caso, utilizamos os seguintes parâmetros:
+
+- -type f: pesquisa somente arquivos comuns.
+- -readable: retorna arquivos que podem ser lidos pelo usuário atual.
+- -size 1033c: procura arquivos com exatamente 1033 bytes.
+
+O caractere c representa bytes, permitindo especificar o tamanho exato do arquivo.
+
+Após localizar o arquivo, utilizamos cat para visualizar seu conteúdo:
+
+```bash
+cat ./maybehere07/.file2
+```
+
+Com isso, conseguimos visualizar a senha para o próximo nível.
+
+Nesse desafio, aprendi a combinar diferentes filtros do comando find para localizar arquivos com características específicas, sem precisar verificar manualmente cada arquivo existente.
+
+Bandit Level 6 → Level 7
+
+Objetivo do nível
+
+A senha para o próximo nível está armazenada em algum lugar do servidor e possui as seguintes características:
+
+- Pertence ao usuário bandit7.
+- Pertence ao grupo bandit6.
+- Possui exatamente 33 bytes.
+
+Comandos que podem ser utilizados
+
+ls, cd, cat, file, du, find e grep.
+
+Resolução
+
+Neste desafio, precisamos encontrar um arquivo que pode estar localizado em qualquer lugar do sistema de arquivos.
+
+Inicialmente, tentei executar o seguinte comando:
+
+```bash
+find -user bandit7 -group bandit6 -size 33c -type f
+```
+
+Porém, não encontrei o arquivo porque estava dentro do diretório /home/bandit6.
+
+O comando find estava pesquisando somente a partir do diretório atual.
+
+Como o desafio informa que o arquivo pode estar em qualquer lugar do servidor, precisamos iniciar a pesquisa a partir da raiz do sistema.
+
+Para resolver, utilizei:
+
+```bash
+find /. -user bandit7 -group bandit6 -size 33c -type f 2>/dev/null
+```
+
+O resultado foi:
+
+```bash
+/./var/lib/dpkg/info/bandit7.password
+```
+
+Nesse comando, utilizei diferentes parâmetros:
+
+- /. : define a raiz do sistema como ponto inicial da pesquisa.
+- -user bandit7: procura arquivos pertencentes ao usuário bandit7.
+- -group bandit6: procura arquivos pertencentes ao grupo bandit6.
+- -size 33c: procura arquivos com exatamente 33 bytes.
+- -type f: retorna somente arquivos comuns.
+- 2>/dev/null: descarta as mensagens de erro.
+
+Uma observação importante é que / e /. representam essencialmente o mesmo ponto de partida nesse contexto.
+
+Entendendo o redirecionamento 2>/dev/null
+
+Durante uma pesquisa a partir da raiz do sistema, podemos encontrar diretórios nos quais não temos permissão de acesso.
+
+O Linux possui três fluxos padrão:
+
+- 0 (stdin): entrada padrão.
+- 1 (stdout): saída padrão.
+- 2 (stderr): saída de erros.
+
+Quando utilizamos 2>/dev/null, estamos redirecionando as mensagens de erro para /dev/null, um dispositivo que descarta tudo que recebe.
+
+Isso não altera as permissões dos arquivos nem concede acesso. Apenas evita que as mensagens de erro apareçam no terminal.
+
+Após localizar o arquivo, utilizei o caminho encontrado para visualizar seu conteúdo:
+
+```bash
+cat /var/lib/dpkg/info/bandit7.password
+```
+
+Com isso, consegui encontrar a senha para o próximo nível.
+
+O arquivo estava localizado dentro de /var/lib/dpkg/info, diretório utilizado pelo sistema de gerenciamento de pacotes Debian (dpkg) para armazenar informações relacionadas aos pacotes instalados.
+
+Nesse desafio, aprendi a pesquisar em todo o sistema de arquivos, combinar filtros de proprietário, grupo e tamanho, além de utilizar redirecionamentos para controlar a saída do terminal.
+
+Bandit Level 7 → Level 8
+
+Objetivo do nível
+
+A senha para o próximo nível está armazenada no arquivo data.txt, ao lado da palavra millionth.
+
+Comandos que podem ser utilizados
+
+man, grep, sort, uniq, strings, base64, tr, tar, gzip, bzip2 e xxd.
+
+Resolução
+
+Neste desafio, precisamos localizar uma informação específica dentro de um arquivo de texto.
+
+Diferentemente dos níveis anteriores, não precisamos procurar um arquivo por suas permissões ou tamanho. O objetivo é encontrar uma palavra específica dentro do conteúdo de data.txt.
+
+Para isso, utilizei o comando grep.
+
+O grep é uma ferramenta utilizada no Linux para pesquisar palavras, expressões e padrões de texto dentro de arquivos.
+
+Primeiro, verifiquei se o arquivo estava presente no diretório atual:
+
+```bash
+ls -l
+```
+
+Após confirmar a existência de data.txt, executei:
+
+```bash
+grep "millionth" data.txt
+```
+
+O resultado foi:
+
+```text
+millionth       [SENHA OMITIDA]
+```
+
+O comando encontrou a palavra millionth e retornou a linha completa, incluindo a senha correspondente.
+
+Entendendo o comando
+
+- grep: executa a pesquisa textual.
+- "millionth": palavra que desejo localizar.
+- data.txt: arquivo no qual a pesquisa será realizada.
+
+O grep percorre o conteúdo do arquivo e retorna as linhas que correspondem ao padrão informado.
+
+Outros parâmetros úteis do grep
+
+Durante meus estudos, também identifiquei algumas opções importantes:
+
+- grep -i: ignora diferenças entre letras maiúsculas e minúsculas.
+- grep -n: exibe o número da linha encontrada.
+- grep -v: exibe as linhas que não correspondem ao padrão.
+- grep -r: realiza pesquisas recursivas em diretórios.
+- grep -w: procura uma palavra inteira.
+
+Dificuldades encontradas durante a resolução
+
+Durante a execução do desafio, cometi alguns erros que ajudaram a compreender melhor o funcionamento dos comandos no terminal.
+
+Inicialmente, tentei procurar pela palavra traduzida para o português:
+
+```bash
+grep "milionésimo" data.txt
+```
+
+Porém, o comando não retornou resultados porque a palavra presente no arquivo estava em inglês.
+
+A solução foi utilizar exatamente o termo indicado no desafio:
+
+```bash
+grep "millionth" data.txt
+```
+
+Também tentei executar:
+
+```bash
+grep "millionth" /.
+```
+
+Nesse caso, o terminal retornou um erro informando que /. é um diretório. Isso aconteceu porque o grep precisava receber um arquivo para realizar a pesquisa, e não um diretório.
+
+Em outra tentativa, esqueci de fechar as aspas:
+
+```bash
+grep "millionth
+```
+
+O terminal apresentou o caractere >, indicando que estava aguardando o restante do comando.
+
+Utilizei Ctrl + C para cancelar a operação.
+
+Por fim, também tentei informar um caminho incorreto:
+
+```bash
+grep "millionth" bandit7/data.txt
+```
+
+O arquivo não foi encontrado porque eu já estava dentro do diretório pessoal de bandit7. Portanto, bastava informar o nome do arquivo diretamente.
+
+Nesse desafio, aprendi a utilizar o grep para pesquisar informações específicas dentro de arquivos, compreender mensagens de erro e trabalhar com caminhos relativos.
+
+Aprendizados até aqui
+
+Durante os níveis 5 até 7 do Bandit, pratiquei:
+
+- Pesquisa de arquivos utilizando find.
+- Combinação de filtros em pesquisas.
+- Identificação de arquivos por tamanho.
+- Verificação de permissões de leitura.
+- Identificação de proprietários e grupos utilizando -user e -group.
+- Pesquisa a partir da raiz do sistema.
+- Utilização de redirecionamentos com 2>/dev/null.
+- Entendimento dos fluxos stdin, stdout e stderr.
+- Pesquisa textual utilizando grep.
+- Utilização de parâmetros adicionais do grep.
+- Interpretação de mensagens de erro no terminal.
+- Diferença entre caminhos relativos e diretórios.
+
+Este projeto continuará sendo atualizado conforme avanço pelos próximos níveis do Bandit, documentando os comandos utilizados, os problemas encontrados e os conhecimentos adquiridos durante a prática.
+
+Projeto de aprendizado pessoal — Linux, infraestrutura e fundamentos de segurança da informação.
