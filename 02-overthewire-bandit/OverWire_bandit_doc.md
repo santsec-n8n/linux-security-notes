@@ -270,7 +270,7 @@ Este projeto continuará sendo atualizado conforme avanço pelos próximos níve
 
 
 
-Bandit Level 5 → Level 6
+## Bandit Level 5 → Level 6
 
 Objetivo do nível
 
@@ -330,7 +330,7 @@ Com isso, conseguimos visualizar a senha para o próximo nível.
 
 Nesse desafio, aprendi a combinar diferentes filtros do comando find para localizar arquivos com características específicas, sem precisar verificar manualmente cada arquivo existente.
 
-Bandit Level 6 → Level 7
+## Bandit Level 6 → Level 7
 
 Objetivo do nível
 
@@ -409,7 +409,7 @@ O arquivo estava localizado dentro de /var/lib/dpkg/info, diretório utilizado p
 
 Nesse desafio, aprendi a pesquisar em todo o sistema de arquivos, combinar filtros de proprietário, grupo e tamanho, além de utilizar redirecionamentos para controlar a saída do terminal.
 
-Bandit Level 7 → Level 8
+## Bandit Level 7 → Level 8
 
 Objetivo do nível
 
