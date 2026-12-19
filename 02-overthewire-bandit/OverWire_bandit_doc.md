@@ -533,3 +533,444 @@ Durante os níveis 5 até 7 do Bandit, pratiquei:
 Este projeto continuará sendo atualizado conforme avanço pelos próximos níveis do Bandit, documentando os comandos utilizados, os problemas encontrados e os conhecimentos adquiridos durante a prática.
 
 Projeto de aprendizado pessoal — Linux, infraestrutura e fundamentos de segurança da informação.
+
+
+
+
+
+# OverTheWire – Bandit (Níveis 8 → 13## Nível 8 → 9
+
+### Objetivo
+
+A senha do próximo nível está no arquivo `data.txt` e é **a única linha de texto que aparece apenas uma vez**.
+
+### Comandos que podem ajudar
+
+`grep`, `sort`, `uniq`, `strings`, `base64`, `tr`, `tar`, `gzip`, `bzip2`, `xxd`
+
+### Conceitos
+
+| Comando | O que faz |
+|---|---|
+| `sort` | Ordena as linhas de um arquivo, deixando as linhas iguais **juntas (adjacentes)**. |
+| `uniq` | Filtra/conta linhas repetidas. **Só funciona com linhas adjacentes**, por isso precisa do `sort` antes. |
+| `uniq -u` | Mostra **somente** as linhas que aparecem uma única vez. |
+| `\|` (pipe) | Pega a saída de um comando e entrega como entrada do próximo. |
+
+### Raciocínio
+
+O `uniq` só detecta duplicatas que estão lado a lado. Então:
+
+1. Uso o `sort` para agrupar as linhas iguais.
+2. Passo o resultado para o `uniq -u`, que descarta tudo que se repete e deixa só a linha única.
+
+### Solução
+
+```bash
+sort data.txt | uniq -u
+```
+
+### Saída
+
+```text
+************************************
+```
+
+---
+
+## Nível 9 → 10
+
+### Objetivo
+
+A senha está no `data.txt`, em uma das poucas **sequências legíveis por humanos**, precedida por vários caracteres `=`.
+
+### Comandos que podem ajudar
+
+`grep`, `sort`, `uniq`, `strings`, `base64`, `tr`, `tar`, `gzip`, `bzip2`, `xxd`
+
+### Raciocínio
+
+O arquivo é binário, então um `cat` direto despejaria lixo no terminal. A ideia é:
+
+1. Usar `strings` para extrair apenas o que é legível.
+2. Filtrar com `grep` as linhas que **começam** com `=` (o `^` indica início de linha).
+
+### Solução
+
+```bash
+strings data.txt | grep "^="
+```
+
+### Saída
+
+```text
+bandit9@bandit:~$ strings data.txt | grep "^="
+========== the
+==T]
+========== password
+========== is
+========== ****************
+```
+
+A senha é o último trecho, logo depois de `========== is`. As outras linhas são "ruído" (`==T]` é só lixo que casou com o padrão).
+
+---
+
+## Nível 10 → 11
+
+### Objetivo
+
+A senha está no `data.txt`, que contém dados **codificados em base64**.
+
+### Comandos que podem ajudar
+
+`grep`, `sort`, `uniq`, `strings`, `base64`, `tr`, `tar`, `gzip`, `bzip2`, `xxd`
+
+### Material de apoio
+
+- [Base64 na Wikipédia](https://pt.wikipedia.org/wiki/Base64)
+
+### Raciocínio
+
+Nível bem direto: o `base64` tem a flag `-d` (*decode*), que decodifica o conteúdo.
+
+### Solução
+
+```bash
+base64 -d data.txt
+```
+
+### Saída
+
+```text
+The password is ********************************
+```
+
+> **Lembrete:** base64 **não é criptografia**, é apenas uma codificação. Qualquer pessoa consegue reverter.
+
+---
+
+## Nível 11 → 12
+
+### Objetivo
+
+A senha está no `data.txt`, onde todas as letras minúsculas (`a-z`) e maiúsculas (`A-Z`) foram **rotacionadas em 13 posições** (ROT13).
+
+### Comandos que podem ajudar
+
+`grep`, `sort`, `uniq`, `strings`, `base64`, `tr`, `tar`, `gzip`, `bzip2`, `xxd`
+
+### Material de apoio
+
+- [ROT13 na Wikipédia](https://pt.wikipedia.org/wiki/ROT13)
+
+### Raciocínio
+
+O ROT13 é uma cifra de César com deslocamento 13. Como o alfabeto tem 26 letras, aplicar a mesma operação duas vezes devolve o texto original. O `tr` (*translate*) faz isso mapeando um conjunto de caracteres em outro:
+
+```text
+Entrada : A B C ... M N O ... Z
+Saída   : N O P ... Z A B ... M
+```
+
+Por isso o mapeamento fica `'A-Za-z'` → `'N-ZA-Mn-za-m'`.
+
+### Passo a passo
+
+Como não tenho permissão de escrita na home, preciso trabalhar em um diretório temporário.
+
+**1. Criar o diretório temporário**
+
+```bash
+mktemp -d
+```
+
+```text
+/tmp/tmp.YAZ6dhQVYF
+```
+
+**2. Copiar o `data.txt` para lá** (a primeira tentativa falhou porque eu ainda estava dentro do diretório temporário, e o arquivo está na home):
+
+```bash
+bandit11@bandit:/tmp/tmp.YAZ6dhQVYF$ cp data.txt /tmp/tmp.YAZ6dhQVYF
+cp: cannot stat 'data.txt': No such file or directory
+```
+
+Corrigindo: volto para a home e copio de lá.
+
+```bash
+cd /home/bandit11
+cp data.txt /tmp/tmp.YAZ6dhQVYF
+cd /tmp/tmp.YAZ6dhQVYF
+ls -l
+```
+
+```text
+total 4
+-rw-r----- 1 bandit11 bandit11 49 Dec 19 13:04 data.txt
+```
+
+**3. Aplicar o ROT13 e salvar em outro arquivo**
+
+```bash
+tr 'A-Za-z' 'N-ZA-Mn-za-m' < data.txt > resultado.txt
+```
+
+**4. Ler o resultado**
+
+```bash
+cat resultado.txt
+```
+
+```text
+The password is ***************
+```
+
+> 📝 Também dá para fazer direto, sem arquivo intermediário:
+> ```bash
+> cat data.txt | tr 'A-Za-z' 'N-ZA-Mn-za-m'
+> ```
+
+---
+
+## Nível 12 → 13
+
+### Objetivo
+
+A senha está no `data.txt`, que é um **hexdump** de um arquivo que foi **compactado repetidamente**. Sugestão do próprio nível: criar um diretório em `/tmp` (com `mktemp -d`), copiar o arquivo com `cp` e renomear com `mv`.
+
+### Comandos que podem ajudar
+
+`grep`, `sort`, `uniq`, `strings`, `base64`, `tr`, `tar`, `gzip`, `bzip2`, `xxd`, `mkdir`, `cp`, `mv`, `file`
+
+### Material de apoio
+
+- [Hex dump na Wikipédia](https://en.wikipedia.org/wiki/Hex_dump)
+
+### Raciocínio geral
+
+É um nível de **"descascar cebola"**: cada camada é um formato diferente (gzip, bzip2, tar) e eu não sei qual vem a seguir. A rotina é sempre a mesma:
+
+```text
+file <arquivo>   →   descobrir o formato real
+mv ...           →   ajustar a extensão (gzip/bzip2 exigem a extensão certa)
+descompactar     →   gzip -d / bzip2 -d / tar -xf
+repetir até sair texto ASCII
+```
+
+O comando **`file`** é o mais importante aqui, porque a extensão do arquivo (`.bin`) não diz nada sobre o conteúdo real.
+
+### Passo a passo
+
+**1. Olhando o arquivo**
+
+```bash
+ls -l
+file data.txt
+```
+
+```text
+-rw-r----- 1 bandit13 bandit12 2641 Oct 25 13:37 data.txt
+data.txt: ASCII text
+```
+
+Ao dar `cat`, vejo o formato clássico do `xxd`: offset, bytes em hexadecimal e a representação ASCII à direita.
+
+```text
+00000000: 1f8b 0808 0106 de6a 0203 6461 7461 322e  .......j..data2.
+00000010: 6269 6e00 0144 02bb fd42 5a68 3931 4159  bin..D...BZh91AY
+...
+```
+
+O início `1f8b` é a assinatura (*magic number*) de um arquivo **gzip**, e dá para ler o nome original `data2.bin` ao lado.
+
+**2. Criar o diretório de trabalho e copiar o arquivo**
+
+```bash
+mktemp -d
+cp data.txt /tmp/tmp.HFN0Irn7n5
+cd /tmp/tmp.HFN0Irn7n5
+```
+
+**3. Reverter o hexdump para binário com `xxd -r`**
+
+> **Erro que cometi:** rodei `xxd -r data.txt` sem redirecionar a saída e despejei bytes binários no terminal (aquela bagunça de caracteres). Sempre redirecione para um arquivo.
+
+```bash
+xxd -r data.txt > resultado.txt
+file resultado.txt
+```
+
+```text
+resultado.txt: gzip compressed data, was "data2.bin", last modified: Sun Oct 25 13:37:05 2026, max compression, from Unix, original size modulo 2^32 580
+```
+
+**4. Camada 1 – gzip**
+
+O `gzip -d` só aceita arquivos com extensão `.gz`. Foi o que causou meus primeiros erros (`gzip: data.txt.gz: No such file or directory`). Então renomeio antes:
+
+```bash
+mv resultado.txt resultado.gz
+gzip -d resultado.gz
+file resultado
+```
+
+```text
+resultado: bzip2 compressed data, block size = 900k
+```
+
+**5. Camada 2 – bzip2**
+
+```bash
+mv resultado resultado.bz2
+bzip2 -d resultado.bz2
+file resultado
+```
+
+```text
+resultado: gzip compressed data, was "data4.bin", last modified: Sun Oct 25 13:37:05 2026, max compression, from Unix, original size modulo 2^32 20480
+```
+
+**6. Camada 3 – gzip de novo**
+
+```bash
+mv resultado resultado.gz
+gzip -d resultado.gz
+file resultado
+```
+
+```text
+resultado: POSIX tar archive (GNU)
+```
+
+**7. Camada 4 – tar**
+
+Primeiro listo o conteúdo (`-t`) sem extrair, depois extraio (`-x`):
+
+```bash
+tar -tf resultado
+tar -xf resultado
+file data5.bin
+```
+
+```text
+data5.bin
+data5.bin: POSIX tar archive (GNU)
+```
+
+**8. Camada 5 – outro tar**
+
+```bash
+tar -xf data5.bin
+ls -l
+file data6.bin
+```
+
+```text
+-rw-r--r-- 1 bandit12 bandit12 10240 Oct 25 13:37 data5.bin
+-rw-r--r-- 1 bandit12 bandit12   226 Oct 25 13:37 data6.bin
+data6.bin: bzip2 compressed data, block size = 900k
+```
+
+**9. Camada 6 – bzip2**
+
+Aqui me confundi: renomeei para `.gz` por engano e o `gzip` reclamou.
+
+```text
+gzip: data6.gz: not in gzip format
+```
+
+O `file` mostrou que continuava sendo bzip2, então corrigi a extensão:
+
+```bash
+mv data6.gz data6.bz2
+bzip2 -d data6.bz2
+file data6
+```
+
+```text
+data6: POSIX tar archive (GNU)
+```
+
+**10. Camada 7 – tar**
+
+```bash
+tar -xvf data6
+file data8.bin
+```
+
+```text
+data8.bin
+data8.bin: gzip compressed data, was "data9.bin", last modified: Sun Oct 25 13:37:05 2026, max compression, from Unix, original size modulo 2^32 49
+```
+
+**11. Camada final – gzip**
+
+```bash
+mv data8.bin data8.gz
+gzip -d data8.gz
+file data8
+cat data8
+```
+
+```text
+data8: ASCII text
+The password is ********************************
+```
+
+Chegou em texto ASCII, ou seja, acabaram as camadas.
+
+### Fluxo completo das camadas
+
+```text
+data.txt (hexdump)
+   └─ xxd -r ─────────► gzip   (data2.bin)
+        └─ gzip -d ───► bzip2
+             └─ bzip2 -d ─► gzip   (data4.bin)
+                  └─ gzip -d ─► tar
+                       └─ tar -xf ─► tar    (data5.bin)
+                            └─ tar -xf ─► bzip2  (data6.bin)
+                                 └─ bzip2 -d ─► tar
+                                      └─ tar -xf ─► gzip   (data8.bin)
+                                           └─ gzip -d ─► ASCII text 🎉
+```
+
+### Atalho: resolvendo com pipes
+
+Dá para encadear as camadas **sem renomear nada**, porque `gzip -dc` e `bzip2 -dc` leem da entrada padrão e escrevem na saída padrão (`-c`), e não dependem da extensão:
+
+```bash
+xxd -r data.txt | gzip -dc | bzip2 -dc | gzip -dc | tar -xOf - | tar -xOf - | bzip2 -dc | tar -xOf - | gzip -dc
+```
+
+Onde `tar -xOf -` extrai o conteúdo para a saída padrão (`-O`) lendo da entrada padrão (`-f -`). Só funciona bem enquanto cada tar tiver um único arquivo, que era o caso aqui.
+
+### O que aprendi neste nível
+
+- Sempre **redirecionar a saída** (`>`) ao trabalhar com binários, para não poluir o terminal. Se isso acontecer, o comando `reset` limpa o terminal.
+- O `file` identifica o formato pelo **conteúdo** e não pela extensão, então é ele que manda.
+- `gzip -d` e `bzip2 -d` exigem a extensão correta (`.gz` / `.bz2`); `tar` não exige.
+- Antes de extrair um `tar`, vale listar com `tar -tf` para saber o que vai ser criado.
+- Conferir o `file` **a cada passo**, em vez de supor o próximo formato, evita erros como o do `data6`.
+- O `history` ajuda a revisar o caminho percorrido e montar a documentação depois.
+
+---
+
+## Resumo dos comandos
+
+| Comando | Uso nos níveis | Exemplo |
+|---|---|---|
+| `sort` | Agrupar linhas iguais (8) | `sort data.txt` |
+| `uniq -u` | Mostrar só linhas únicas (8) | `sort data.txt \| uniq -u` |
+| `strings` | Extrair texto legível de binário (9) | `strings data.txt` |
+| `grep` | Filtrar linhas por padrão (9) | `grep "^="` |
+| `base64 -d` | Decodificar base64 (10) | `base64 -d data.txt` |
+| `tr` | Substituir/traduzir caracteres, ROT13 (11) | `tr 'A-Za-z' 'N-ZA-Mn-za-m'` |
+| `mktemp -d` | Criar diretório temporário seguro (11, 12) | `mktemp -d` |
+| `cp` / `mv` | Copiar e renomear arquivos (11, 12) | `mv resultado resultado.gz` |
+| `xxd -r` | Reverter hexdump para binário (12) | `xxd -r data.txt > saida` |
+| `file` | Identificar o tipo real do arquivo (12) | `file resultado` |
+| `gzip -d` | Descompactar `.gz` (12) | `gzip -d resultado.gz` |
+| `bzip2 -d` | Descompactar `.bz2` (12) | `bzip2 -d resultado.bz2` |
+| `tar -tf` / `-xf` | Listar / extrair arquivos `.tar` (12) | `tar -xf resultado` |
+| `history` | Revisar comandos já usados | `history` |
